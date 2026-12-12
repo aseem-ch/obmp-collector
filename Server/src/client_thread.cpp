@@ -93,6 +93,10 @@ void *ClientThread(void *arg) {
     pollfd pfd;
     unsigned char *sock_buf = NULL;
 
+    // the reader thread holds a reference to this until it is joined at the
+    // end of this function, so it must outlive the try block below
+    bool bmp_run = false;
+
     /*
      * Setup the cleanup routine for when the thread is canceled.
      *  A thread is only canceled if openbmpd is terminated.
@@ -133,7 +137,7 @@ void *ClientThread(void *arg) {
         /*
          * Create and start the reader thread to monitor the pipe fd (read end)
          */
-        bool bmp_run = true;
+        bmp_run = true;
         //cInfo.bmp_reader_thread = new std::thread([&] {rBMP.readerThreadLoop(bmp_run,cInfo.client,
         cInfo.bmp_reader_thread = new std::thread(&BMPReader::readerThreadLoop, &rBMP, std::ref(bmp_run), cInfo.client,
                                                                              (MsgBusInterface *)cInfo.mbus );

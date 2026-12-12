@@ -97,8 +97,9 @@ void Config::load(const char *cfg_filename) {
          */
         if (root.Type() == YAML::NodeType::Map) {
             for (YAML::const_iterator it = root.begin(); it != root.end(); ++it) {
-                const YAML::Node &node = it->second;
-                const std::string &key = it->first.Scalar();
+                // copies: it-> returns a temporary, references to it dangle
+                const YAML::Node node = it->second;
+                const std::string key = it->first.Scalar();
 
                 if (node.Type() == YAML::NodeType::Map) {
                     if (key.compare("base") == 0)
