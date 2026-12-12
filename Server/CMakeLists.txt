@@ -3,6 +3,13 @@ find_package( OpenSSL 1)
 if (OPENSSL_FOUND)
     include_directories(${OPENSSL_INCLUDE_DIR})
     set (SSL_LIBS ${OPENSSL_LIBRARIES} sasl2)
+    # BMP over TLS (draft-hmntsharma-grow-bmp-over-tls) needs TLS 1.3
+    if (NOT OPENSSL_VERSION VERSION_LESS "1.1.1")
+        add_definitions(-DHAVE_BMP_TLS)
+        message(STATUS "BMP over TLS enabled (OpenSSL ${OPENSSL_VERSION})")
+    else()
+        message(STATUS "BMP over TLS disabled: OpenSSL >= 1.1.1 required")
+    endif()
 else()
     set(SSL_LIBS )
 endif()
@@ -109,6 +116,7 @@ include_directories(${LIBRDKAFKA_INCLUDE_DIR} ${LIBYAML_CPP_INCLUDE_DIR} src/ sr
 set (SRC_FILES
 	src/bmp/BMPListener.cpp
 	src/bmp/BMPReader.cpp
+	src/bmp/BMPTls.cpp
 	src/kafka/MsgBusImpl_kafka.cpp
 	src/kafka/KafkaEventCallback.cpp
 	src/kafka/KafkaDeliveryReportCallback.cpp

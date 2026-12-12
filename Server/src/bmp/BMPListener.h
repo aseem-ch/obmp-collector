@@ -49,6 +49,8 @@ public:
         char        s_port[6];              ///< Server/collector port
         char        s_ip[46];               ///< Server/collector IP - printed form
 	struct timeval startTime;	    ///< Stores the time the client gets connected to the collector
+        bool        tls;                    ///< Accepted on the BMP over TLS listener
+        void        *ssl;                   ///< TLS session (SSL *) once the handshake completed
     };
 
     /**
@@ -56,9 +58,13 @@ public:
      *
      *  \param [in] logPtr  Pointer to existing Logger for app logging
      *  \param [in] config  Pointer to the loaded configuration
+     *  \param [in] port    TCP port to listen on
+     *  \param [in] tls     True if connections on this port use BMP over TLS
      *
      */
-    BMPListener(Logger *logPtr, Config *config);
+    BMPListener(Logger *logPtr, Config *config, uint16_t port, bool tls);
+
+    bool is_tls() const { return tls; }
 
     virtual ~BMPListener();
 
@@ -96,6 +102,7 @@ public:
 private:
     Config      *cfg;                       ///< Config pointer
     bool        debug;                      ///< debug flag to indicate debugging
+    bool        tls;                        ///< Connections on this listener use TLS
 
     /**
      * Opens server (v4 or 6) listening socket(s)

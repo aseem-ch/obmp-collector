@@ -34,10 +34,11 @@ using namespace std;
  *  \param [in] config  Pointer to the loaded configuration
  *
  */
-BMPListener::BMPListener(Logger *logPtr, Config *config) {
+BMPListener::BMPListener(Logger *logPtr, Config *config, uint16_t port, bool tls) {
     sock = 0;
     sockv6 = 0;
     debug = false;
+    this->tls = tls;
 
     // Update pointer to the config
     cfg = config;
@@ -48,7 +49,7 @@ BMPListener::BMPListener(Logger *logPtr, Config *config) {
         enableDebug();
 
     svr_addr.sin_family      = PF_INET;
-    svr_addr.sin_port        = htons(cfg->bmp_port);
+    svr_addr.sin_port        = htons(port);
 
     if(cfg->bind_ipv4.length()) {
         inet_pton(AF_INET, cfg->bind_ipv4.c_str(), &(svr_addr.sin_addr.s_addr));
@@ -57,7 +58,7 @@ BMPListener::BMPListener(Logger *logPtr, Config *config) {
     }
 
     svr_addrv6.sin6_family   = AF_INET6;
-    svr_addrv6.sin6_port     = htons(cfg->bmp_port);
+    svr_addrv6.sin6_port     = htons(port);
     svr_addrv6.sin6_scope_id = 0;
 
     if(cfg->bind_ipv6.length()) {
@@ -227,6 +228,8 @@ void BMPListener::accept_connection(ClientInfo &c, bool isIPv4) {
     socklen_t c_addr_len = sizeof(c.c_addr);         // the client info length
     socklen_t s_addr_len = sizeof(c.s_addr);         // the client info length
     c.initRec=false;				     // To indicate INIT message not received
+    c.tls = tls;
+    c.ssl = NULL;
     int sock = isIPv4 ? this->sock : this->sockv6;
 
     sockaddr_in *v4_addr = (sockaddr_in *) &c.c_addr;

@@ -16,6 +16,7 @@
 
 #include "client_thread.h"
 #include "BMPReader.h"
+#include "BMPTls.h"
 #include "Logger.h"
 
 
@@ -42,6 +43,7 @@ void ClientThread_cancel(void *arg) {
             shutdown(cInfo->client->c_sock, SHUT_RDWR);
             close(cInfo->client->c_sock);
         }
+        BMPTls::free(*cInfo->client);
 
         usleep(50000);
 
@@ -79,11 +81,15 @@ void *ClientThread(void *arg) {
     // Setup the client thread info struct
     ClientThreadInfo cInfo;
     cInfo.mbus = NULL;
+    cInfo.bmp_reader_thread = NULL;
+    cInfo.bmp_write_end_sock = -1;
     cInfo.client = &thr->client;
     cInfo.log = thr->log;
     cInfo.closing = false;
 
-    int sock_fds[2];
+    // -1 so the error paths don't close unrelated descriptors if the thread
+    // ends before the socketpair exists (e.g. a failed TLS handshake)
+    int sock_fds[2] = { -1, -1 };
     pollfd pfd;
     unsigned char *sock_buf = NULL;
 
@@ -94,6 +100,21 @@ void *ClientThread(void *arg) {
     pthread_cleanup_push(ClientThread_cancel, &cInfo);
 
     try {
+        if (cInfo.client->tls) {
+            std::string tls_info;
+
+            // authenticate the router before anything is set up for it
+            if (not BMPTls::accept(*cInfo.client, *thr->cfg, tls_info)) {
+                LOG_WARN("%s:%s: BMP over TLS rejected: %s", cInfo.client->c_ip,
+                         cInfo.client->c_port, tls_info.c_str());
+                close(cInfo.client->c_sock);
+                cInfo.client->c_sock = 0;
+                throw "TLS handshake failed";
+            }
+            LOG_INFO("%s:%s: BMP over TLS session established: %s", cInfo.client->c_ip,
+                     cInfo.client->c_port, tls_info.c_str());
+        }
+
         // connect to message bus
         cInfo.mbus = new msgBus_kafka(logger, thr->cfg, thr->cfg->c_hash_id);
 
@@ -138,24 +159,31 @@ void *ClientThread(void *arg) {
                 pfd.events = POLLIN | POLLHUP | POLLERR;
                 pfd.revents = 0;
 
-                // Attempt to read from socket
-                if (poll(&pfd, 1, 5)) {
-                    if (pfd.revents & POLLHUP or pfd.revents & POLLERR) {
+                // Attempt to read from socket; poll() can't see data that
+                // TLS has already decrypted and buffered
+                if (BMPTls::pending(*cInfo.client) or poll(&pfd, 1, 5)) {
+                    size_t space = 0;
+
+                    if (not wrap_state)     // write is ahead of read in terms of buffer pointer
+                        space = thr->cfg->bmp_buffer_size - write_buf_pos;
+                    else if (read_buf_pos > write_buf_pos) // read is ahead of write in terms of buffer pointer
+                        space = read_buf_pos - write_buf_pos - 1;
+
+                    if (not BMPTls::pending(*cInfo.client) and
+                            (pfd.revents & POLLHUP or pfd.revents & POLLERR)) {
                         bytes_read = 0;                     // Indicate to close the connection
 
-                    } else {
-                            if (not wrap_state)     // write is ahead of read in terms of buffer pointer
-                                bytes_read = read(cInfo.client->c_sock, sock_buf_write_ptr,
-                                                  thr->cfg->bmp_buffer_size - write_buf_pos);
-
-                            else if (read_buf_pos > write_buf_pos) // read is ahead of write in terms of buffer pointer
-                                bytes_read = read(cInfo.client->c_sock, sock_buf_write_ptr,
-                                                  read_buf_pos - write_buf_pos - 1);
+                    } else if (space) {
+                        if (cInfo.client->ssl)
+                            bytes_read = BMPTls::read(*cInfo.client, sock_buf_write_ptr, space);
+                        else
+                            bytes_read = read(cInfo.client->c_sock, sock_buf_write_ptr, space);
                     }
 
                     if (bytes_read <= 0) {
                         close(sock_fds[0]);
                         close(sock_fds[1]);
+                        BMPTls::free(*cInfo.client);
                         close(cInfo.client->c_sock);
 
                         bmp_run = false;
@@ -265,6 +293,10 @@ void *ClientThread(void *arg) {
         delete[] sock_buf;
 
     pthread_cleanup_pop(0);
+
+    // SSL_free() doesn't touch the descriptor, so this is safe even after the
+    // reader closed the socket (e.g. on a BMP Termination message)
+    BMPTls::free(*cInfo.client);
 
     // Indicate that we are no longer running
     thr->running = false;

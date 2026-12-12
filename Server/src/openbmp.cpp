@@ -16,6 +16,7 @@
  */
 
 #include "BMPListener.h"
+#include "BMPTls.h"
 #include "MsgBusImpl_kafka.h"
 #include "MsgBusInterface.hpp"
 #include "client_thread.h"
@@ -420,8 +421,28 @@ void runServer(Config &cfg) {
         // Kafka connection
         kafka = new msgBus_kafka(logger, &cfg, cfg.c_hash_id);
 
-        // allocate and start a new bmp server
-        BMPListener *bmp_svr = new BMPListener(logger, &cfg);
+        // allocate and start the bmp servers: plain BMP and/or BMP over TLS,
+        // on separate ports since there is nothing to negotiate TLS in-band with
+        std::vector<BMPListener *> bmp_svrs;
+
+        if (cfg.tls_enabled) {
+            std::string err;
+            if (not BMPTls::check_config(cfg, err)) {
+                LOG_ERR("BMP over TLS configuration error: %s", err.c_str());
+                throw "invalid BMP over TLS configuration";
+            }
+        }
+
+        if (cfg.plain_listener) {
+            bmp_svrs.push_back(new BMPListener(logger, &cfg, cfg.bmp_port, false));
+            LOG_INFO("Listening for BMP on port %u", cfg.bmp_port);
+        }
+        if (cfg.tls_enabled) {
+            bmp_svrs.push_back(new BMPListener(logger, &cfg, cfg.tls_port, true));
+            LOG_INFO("Listening for BMP over TLS on port %u", cfg.tls_port);
+        }
+        if (bmp_svrs.empty())
+            throw "no BMP listener configured: enable base.tls or the plaintext listener";
 
         collector_update_msg(kafka, cfg, MsgBusInterface::COLLECTOR_ACTION_STARTED);
         last_heartbeat_time = time(NULL);
@@ -487,7 +508,15 @@ void runServer(Config &cfg) {
                     thr->log = logger;
 
                     // wait for a new connection and accept
-                    if (bmp_svr->wait_and_accept_connection(thr->client, 500)) {
+                    bool accepted = false;
+                    for (BMPListener *svr : bmp_svrs) {
+                        if (svr->wait_and_accept_connection(thr->client, 500 / bmp_svrs.size())) {
+                            accepted = true;
+                            break;
+                        }
+                    }
+
+                    if (accepted) {
                         // Bump the current thread count
                         ++active_connections;
 
@@ -498,8 +527,9 @@ void runServer(Config &cfg) {
                         /*
                          * Start a new thread for every new router connection
                          */
-                        LOG_INFO("Client Connected => %s:%s, sock = %d",
-                                 thr->client.c_ip, thr->client.c_port, thr->client.c_sock);
+                        LOG_INFO("Client Connected => %s:%s, sock = %d%s",
+                                 thr->client.c_ip, thr->client.c_port, thr->client.c_sock,
+                                 thr->client.tls ? " (TLS)" : "");
 
                         pthread_attr_t thr_attr;            // thread attribute
                         pthread_attr_init(&thr_attr);

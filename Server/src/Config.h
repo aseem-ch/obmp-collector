@@ -63,6 +63,17 @@ public:
     bool        calculate_baseline;      ///<Indicates if router baseline time should be calculated
     bool        pat_enabled;             ///<Indicates if router hash needs to be based on INIT message instead of source IP
 
+    /*
+     * BMP over TLS (draft-hmntsharma-grow-bmp-over-tls)
+     */
+    bool        plain_listener;          ///< Accept plain (non-TLS) BMP on bmp_port
+    bool        tls_enabled;             ///< Accept BMP over TLS on tls_port
+    uint16_t    tls_port;                ///< BMP over TLS listening port, must differ from bmp_port
+    std::string tls_cert_file;           ///< PEM certificate (chain) presented to routers
+    std::string tls_key_file;            ///< PEM private key
+    std::string tls_ca_file;             ///< PEM trust anchor(s) for router certificates
+    int         tls_handshake_timeout;   ///< Seconds allowed for the TLS handshake
+
     /**
      * matching structs and maps
      */
@@ -135,6 +146,13 @@ private:
      * \param [in] node     Reference to the yaml NODE
      */
     void parseBase(const YAML::Node &node);
+
+    /**
+     * Parse the base.tls configuration
+     *
+     * \param [in] node     Reference to the yaml NODE
+     */
+    void parseTls(const YAML::Node &node);
 
     /**
      * Parse the debug configuration
