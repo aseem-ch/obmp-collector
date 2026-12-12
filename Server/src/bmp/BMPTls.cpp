@@ -128,14 +128,22 @@ bool BMPTls::accept(BMPListener::ClientInfo &client, const Config &cfg, std::str
             info = "certificate verification failed: ";
             info += X509_verify_cert_error_string(verify);
             ERR_clear_error();
-        } else if (sslerr == SSL_ERROR_SYSCALL and (errno == EAGAIN or errno == EWOULDBLOCK)) {
+        } else if (sslerr == SSL_ERROR_WANT_READ or sslerr == SSL_ERROR_WANT_WRITE or
+                   (sslerr == SSL_ERROR_SYSCALL and (errno == EAGAIN or errno == EWOULDBLOCK))) {
+            // SO_RCVTIMEO/SO_SNDTIMEO expired on the blocking socket
             info = "TLS handshake timed out";
+            ERR_clear_error();
         } else if (sslerr == SSL_ERROR_SYSCALL and errno) {
             info = std::string("TLS handshake: ") + strerror(errno);
         } else if (sslerr == SSL_ERROR_SYSCALL or sslerr == SSL_ERROR_ZERO_RETURN) {
             info = "TLS handshake: connection closed by router";
         } else {
+            int saved_errno = errno;
+
             info = ssl_error("TLS handshake failed");
+            if (info == "TLS handshake failed")
+                info += " (ssl error " + std::to_string(sslerr) + ", errno " +
+                        std::to_string(saved_errno) + ")";
         }
         SSL_free(ssl);
         return false;
