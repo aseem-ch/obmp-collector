@@ -54,6 +54,10 @@ Config::Config() {
     initial_router_time = 60;
     calculate_baseline  = true;
     pat_enabled		= false;
+    plain_listener      = true;
+    tls_enabled         = false;
+    tls_port            = 0;
+    tls_handshake_timeout = 30;
     bzero(admin_id, sizeof(admin_id));
 
     /*
@@ -93,8 +97,9 @@ void Config::load(const char *cfg_filename) {
          */
         if (root.Type() == YAML::NodeType::Map) {
             for (YAML::const_iterator it = root.begin(); it != root.end(); ++it) {
-                const YAML::Node &node = it->second;
-                const std::string &key = it->first.Scalar();
+                // copies: it-> returns a temporary, references to it dangle
+                const YAML::Node node = it->second;
+                const std::string key = it->first.Scalar();
 
                 if (node.Type() == YAML::NodeType::Map) {
                     if (key.compare("base") == 0)
@@ -135,6 +140,53 @@ void Config::load(const char *cfg_filename) {
  *
  * \param [in] node     Reference to the yaml NODE
  */
+void Config::parseTls(const YAML::Node &node) {
+    try {
+        if (node["enabled"])
+            tls_enabled = node["enabled"].as<bool>();
+
+        if (node["listen_port"]) {
+            int port = node["listen_port"].as<int>();
+            if (port < 25 || port > 65535)
+                throw "invalid tls.listen_port, not within range of 25 - 65535";
+            tls_port = port;
+        }
+
+        if (node["certificate"])
+            tls_cert_file = node["certificate"].as<std::string>();
+        if (node["key"])
+            tls_key_file = node["key"].as<std::string>();
+        if (node["ca_file"])
+            tls_ca_file = node["ca_file"].as<std::string>();
+
+        if (node["handshake_timeout"]) {
+            tls_handshake_timeout = node["handshake_timeout"].as<int>();
+            if (tls_handshake_timeout < 1 || tls_handshake_timeout > 300)
+                throw "invalid tls.handshake_timeout, not within range of 1 - 300 seconds";
+        }
+
+        if (node["plaintext_listener"])
+            plain_listener = node["plaintext_listener"].as<bool>();
+
+    } catch (YAML::BadConversion &err) {
+        throw "invalid value type in base.tls configuration";
+    }
+
+    if (not tls_enabled)
+        return;
+
+    if (not tls_port)
+        throw "base.tls.listen_port is required when TLS is enabled";
+    if (plain_listener and tls_port == bmp_port)
+        throw "base.tls.listen_port must differ from base.listen_port: plain BMP and BMP over TLS can't share a port";
+    if (tls_cert_file.empty() or tls_key_file.empty() or tls_ca_file.empty())
+        throw "base.tls requires certificate, key and ca_file";
+
+    if (debug_general)
+        std::cout << "   Config: tls listen_port: " << tls_port
+                  << " plaintext_listener: " << plain_listener << std::endl;
+}
+
 void Config::parseBase(const YAML::Node &node) {
     std::string value;
 
@@ -244,6 +296,9 @@ void Config::parseBase(const YAML::Node &node) {
             }
         }
     }
+
+    if (node["tls"])
+        parseTls(node["tls"]);
 
     if (node["startup"]) {
         if (node["startup"]["max_concurrent_routers"]) {

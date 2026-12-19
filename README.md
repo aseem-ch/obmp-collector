@@ -37,8 +37,49 @@ bgp-ls| [RFC7752](https://tools.ietf.org/html/rfc7752)
 Extended Communities | Roughly all of them
 VPNv4 | MPLS L3VPN routing information
 VPNv6 | MPLS L3VPN routing information 
+BMP over TLS | Mutually authenticated TLS 1.3 transport, [draft-hmntsharma-grow-bmp-over-tls](https://datatracker.ietf.org/doc/draft-hmntsharma-grow-bmp-over-tls/)
 
 So much more...
+
+### BMP over TLS
+openbmpd can accept BMP sessions over TLS, as described in
+[draft-hmntsharma-grow-bmp-over-tls](https://datatracker.ietf.org/doc/draft-hmntsharma-grow-bmp-over-tls/).
+The collector is the TLS server and routers connect to a dedicated port:
+
+```yaml
+base:
+  listen_port: 5000            # plain BMP, can be turned off with plaintext_listener: false
+  tls:
+    enabled: true
+    listen_port: 5001
+    certificate: /etc/openbmp/collector.crt
+    key: /etc/openbmp/collector.key
+    ca_file: /etc/openbmp/ca.crt
+```
+
+- Both sides authenticate: the router must present a certificate that chains to `ca_file`
+  (typically a private root CA), and the router checks the collector's certificate.
+- Only TLS 1.3 with AEAD cipher suites is accepted; session resumption and 0-RTT are disabled.
+- The handshake runs in the router's own thread, bounded by `handshake_timeout` (default 30
+  seconds), and nothing is sent to Kafka for a router that fails to authenticate.
+- Certificate files are read again for every connection, so renewed certificates are picked up
+  without restarting the collector.
+- Requires OpenSSL 1.1.1 or later at build time.
+
+Example FRR configuration (FRR with BMP over TLS support):
+
+```
+router bgp 65001
+ bmp targets openbmp
+  bmp tls certificate /etc/frr/bmp/router.crt key /etc/frr/bmp/router.key
+  bmp tls ca-file /etc/frr/bmp/ca.crt
+  bmp monitor ipv4 unicast post-policy
+  bmp connect collector.example.net port 5001 min-retry 1000 max-retry 60000 tls
+ exit
+```
+
+The collector only listens, so router-initiated sessions are supported; the draft's
+station-initiated mode is not.
 
 ### Daemon
 OpenBMP daemon is a BMP receiver for devices/software that implement BMP, such as Cisco and Juniper routers. The collector is a highly scalable **producer** to Apache Kafka.   Both RAW BMP messages and parsed messages are produced for Kafka consumer consumption.  
