@@ -44,10 +44,25 @@ public:
 
      /**
       * BMP stats types
+      *
+      * Types 0–8 are from RFC 7854. Types 44–53 are provisional codes for
+      * draft-choudhary-grow-bmp-bgp-msg-stats-00 (TBD1–TBD10) pending IANA
+      * assignment. Remap when early allocation lands.
       */
      enum BMP_STATS { STATS_PREFIX_REJ=0, STATS_DUP_PREFIX, STATS_DUP_WITHDRAW, STATS_INVALID_CLUSTER_LIST,
                      STATS_INVALID_AS_PATH_LOOP, STATS_INVALID_ORIGINATOR_ID, STATS_INVALID_AS_CONFED_LOOP,
-                     STATS_NUM_ROUTES_ADJ_RIB_IN, STATS_NUM_ROUTES_LOC_RIB };
+                     STATS_NUM_ROUTES_ADJ_RIB_IN, STATS_NUM_ROUTES_LOC_RIB,
+                     // draft-choudhary-grow-bmp-bgp-msg-stats-00 (provisional)
+                     STATS_UPDATE_RECEIVED=44,      ///< TBD1 64-bit Counter
+                     STATS_UPDATE_SENT=45,          ///< TBD2 64-bit Counter
+                     STATS_KEEPALIVE_RECEIVED=46,   ///< TBD3 32-bit Counter
+                     STATS_KEEPALIVE_SENT=47,       ///< TBD4 32-bit Counter
+                     STATS_NOTIFICATION_RECEIVED=48,///< TBD5 32-bit Counter
+                     STATS_NOTIFICATION_SENT=49,    ///< TBD6 32-bit Counter
+                     STATS_ROUTE_REFRESH_RECEIVED=50, ///< TBD7 32-bit Counter
+                     STATS_ROUTE_REFRESH_SENT=51,   ///< TBD8 32-bit Counter
+                     STATS_TOTAL_RECEIVED=52,       ///< TBD9 64-bit Counter
+                     STATS_TOTAL_SENT=53 };         ///< TBD10 64-bit Counter
 
      /**
       * BMP Peer Information TLV's
