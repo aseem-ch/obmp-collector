@@ -797,6 +797,68 @@ bool parseBMP::handleStatsReport(int sock, MsgBusInterface::obj_stats_report &st
                         memcpy((void*) &stats.routes_loc_rib, (void*) b, stat_len);
                         break;
 
+                    // draft-choudhary-grow-bmp-bgp-msg-stats-00
+                    case STATS_UPDATE_RECEIVED:
+                        if (stat_len == 8) {
+                            memcpy((void*) &stats.update_received, (void*) b, 8);
+                            stats.pdu_stats_present |= (1u << 0);
+                        }
+                        break;
+                    case STATS_UPDATE_SENT:
+                        if (stat_len == 8) {
+                            memcpy((void*) &stats.update_sent, (void*) b, 8);
+                            stats.pdu_stats_present |= (1u << 1);
+                        }
+                        break;
+                    case STATS_KEEPALIVE_RECEIVED:
+                        if (stat_len == 4) {
+                            memcpy((void*) &stats.keepalive_received, (void*) b, 4);
+                            stats.pdu_stats_present |= (1u << 2);
+                        }
+                        break;
+                    case STATS_KEEPALIVE_SENT:
+                        if (stat_len == 4) {
+                            memcpy((void*) &stats.keepalive_sent, (void*) b, 4);
+                            stats.pdu_stats_present |= (1u << 3);
+                        }
+                        break;
+                    case STATS_NOTIFICATION_RECEIVED:
+                        if (stat_len == 4) {
+                            memcpy((void*) &stats.notification_received, (void*) b, 4);
+                            stats.pdu_stats_present |= (1u << 4);
+                        }
+                        break;
+                    case STATS_NOTIFICATION_SENT:
+                        if (stat_len == 4) {
+                            memcpy((void*) &stats.notification_sent, (void*) b, 4);
+                            stats.pdu_stats_present |= (1u << 5);
+                        }
+                        break;
+                    case STATS_ROUTE_REFRESH_RECEIVED:
+                        if (stat_len == 4) {
+                            memcpy((void*) &stats.route_refresh_received, (void*) b, 4);
+                            stats.pdu_stats_present |= (1u << 6);
+                        }
+                        break;
+                    case STATS_ROUTE_REFRESH_SENT:
+                        if (stat_len == 4) {
+                            memcpy((void*) &stats.route_refresh_sent, (void*) b, 4);
+                            stats.pdu_stats_present |= (1u << 7);
+                        }
+                        break;
+                    case STATS_TOTAL_RECEIVED:
+                        if (stat_len == 8) {
+                            memcpy((void*) &stats.total_received, (void*) b, 8);
+                            stats.pdu_stats_present |= (1u << 8);
+                        }
+                        break;
+                    case STATS_TOTAL_SENT:
+                        if (stat_len == 8) {
+                            memcpy((void*) &stats.total_sent, (void*) b, 8);
+                            stats.pdu_stats_present |= (1u << 9);
+                        }
+                        break;
+
                     default:
                     {
                         uint32_t value32bit;
