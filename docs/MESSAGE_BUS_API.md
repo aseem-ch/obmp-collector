@@ -248,6 +248,17 @@ One or more bmp stat reports.
 15 | Invalid As Confed | Int | 4 | Updates invalid by AS confed loop
 16 | Prefixes Pre Policy | Int | 8 | Prefixes pre-policy (Adj-RIB-In) - All address families
 17 | Prefixes Post Policy | Int | 8 | Prefixes post-policy (Adj-RIB-In) - All address families
+18 | UPDATE Received | Int | 8 | BGP UPDATE PDUs received (draft-choudhary-grow-bmp-bgp-msg-stats-00 TBD1; provisional type 44)
+19 | UPDATE Sent | Int | 8 | BGP UPDATE PDUs sent (TBD2; provisional type 45)
+20 | KEEPALIVE Received | Int | 4 | BGP KEEPALIVE PDUs received (TBD3; provisional type 46)
+21 | KEEPALIVE Sent | Int | 4 | BGP KEEPALIVE PDUs sent (TBD4; provisional type 47)
+22 | NOTIFICATION Received | Int | 4 | BGP NOTIFICATION PDUs received (TBD5; provisional type 48)
+23 | NOTIFICATION Sent | Int | 4 | BGP NOTIFICATION PDUs sent (TBD6; provisional type 49)
+24 | ROUTE-REFRESH Received | Int | 4 | BGP ROUTE-REFRESH PDUs received (TBD7; provisional type 50)
+25 | ROUTE-REFRESH Sent | Int | 4 | BGP ROUTE-REFRESH PDUs sent (TBD8; provisional type 51)
+26 | Total Received | Int | 8 | Total BGP PDUs received (TBD9; provisional type 52)
+27 | Total Sent | Int | 8 | Total BGP PDUs sent (TBD10; provisional type 53)
+28 | PDU Stats Present | Int | 2 | Bitmask of which TBD1–TBD10 fields were present in the BMP report (bit 0 = TBD1 … bit 9 = TBD10). Omitted types must not be treated as zero.
 
 
 ### Object: <font color="blue">base\_attribute</font> (openbmp.parsed.base\_attribute)

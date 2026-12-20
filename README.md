@@ -28,6 +28,7 @@ Feature | Description
 RPKI/IRR | RPKI and IRR integration enables security analysis of monitored prefixes and ASN's.  Try it out using the containers **openbmp/aio** and **openbmp/ui** .
 Topic Mapping | Dynamic and customizable topic names. Scale Kafka consumers by partition and topic
 RFCs | RFC7854, RFC8671, RFC9069 supported
+BGP PDU stats | [draft-choudhary-grow-bmp-bgp-msg-stats-00](https://datatracker.ietf.org/doc/html/draft-choudhary-grow-bmp-bgp-msg-stats-00) TBD1–TBD10 (provisional Stat Types 44–53)
 Apache Kafka | Producer of parsed and RAW BMP feeds, multiple consumers available
 Database | Access to all collected data via standard ODBC/DB drivers (openbmp-mysql-consumer)
 File Logging | All parsed messages can be logged to files, including BMP binary streams (openbmp-file-consumer)
@@ -185,6 +186,23 @@ Interfacing with the Database
 -----------------------------
 See the [DB_SCHEMA](http://www.openbmp.org/#!docs/DB_SCHEMA.md) documentation for the database schema and how to interact with it.    
 
+
+BGP Session PDU Counters (draft-choudhary-grow-bmp-bgp-msg-stats-00)
+--------------------------------------------------------------------
+This collector parses the ten BGP session PDU counter Statistics Types defined in
+[draft-choudhary-grow-bmp-bgp-msg-stats-00](https://datatracker.ietf.org/doc/html/draft-choudhary-grow-bmp-bgp-msg-stats-00)
+and publishes them on the Kafka `bmp_stat` topic (fields 18–28).
+
+| Draft | Provisional Type | Field |
+|-------|------------------|-------|
+| TBD1 / TBD2 | 44 / 45 | UPDATE received / sent (64-bit) |
+| TBD3 / TBD4 | 46 / 47 | KEEPALIVE received / sent (32-bit) |
+| TBD5 / TBD6 | 48 / 49 | NOTIFICATION received / sent (32-bit) |
+| TBD7 / TBD8 | 50 / 51 | ROUTE-REFRESH received / sent (32-bit) |
+| TBD9 / TBD10 | 52 / 53 | Total BGP PDUs received / sent (64-bit) |
+
+`PDU Stats Present` (field 28) is a bitmask so consumers can distinguish
+omitted types from zero (draft §5.1). See [docs/BGP_PDU_STATS.md](docs/BGP_PDU_STATS.md).
 
 Building from Source
 --------------------

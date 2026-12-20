@@ -291,6 +291,25 @@ public:
         uint32_t        invalid_as_confed_loop; ///< type=6 Invalid due to as_confed loop
         uint64_t        routes_adj_rib_in;      ///< type=7 Number of routes in adj-rib-in
         uint64_t        routes_loc_rib;         ///< type=8 number of routes in loc-rib
+
+        // draft-choudhary-grow-bmp-bgp-msg-stats-00 (provisional types 44–53)
+        uint64_t        update_received;          ///< TBD1 UPDATE PDUs received
+        uint64_t        update_sent;              ///< TBD2 UPDATE PDUs sent
+        uint32_t        keepalive_received;       ///< TBD3 KEEPALIVE PDUs received
+        uint32_t        keepalive_sent;           ///< TBD4 KEEPALIVE PDUs sent
+        uint32_t        notification_received;    ///< TBD5 NOTIFICATION PDUs received
+        uint32_t        notification_sent;        ///< TBD6 NOTIFICATION PDUs sent
+        uint32_t        route_refresh_received;   ///< TBD7 ROUTE-REFRESH PDUs received
+        uint32_t        route_refresh_sent;       ///< TBD8 ROUTE-REFRESH PDUs sent
+        uint64_t        total_received;           ///< TBD9 Total BGP PDUs received
+        uint64_t        total_sent;               ///< TBD10 Total BGP PDUs sent
+
+        /**
+         * Bitmask of which draft PDU counter types were present in the report.
+         * Bit N set means provisional type (44+N) was present. Omitted ≠ zero
+         * (draft §5.1). RFC 7854 types 0–8 retain historical zero-fill behavior.
+         */
+        uint16_t        pdu_stats_present;
     };
 
     /**
